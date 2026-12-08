@@ -79,16 +79,22 @@ Bash commands are checked as shell. Write and Edit are checked as writes to thei
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -v     # 39 tests
+python3 -m unittest discover -s tests -v     # 55 tests
 ```
 
 These cover the six incident replays, shell parsing (compound commands, `bash -c`, `sudo`, `env`, redirects, `..`, symlinks into `$HOME`), SQL classification (comments and string literals can't hide a missing `WHERE`), environment word boundaries (`products` is not `prod`), ledger tampering and deletion, state surviving a restart, and the Claude Code hook.
+
+`tests/test_bypasses.py` holds the ways round the guard found in a December 2026 review, each now closed, and a list of everyday commands that must stay allowed:
+
+- **The shell is read the way it runs:** `cd` and `pushd` are followed (`cd .. && rm -rf *` is judged from the parent), and subshells, `{ }` groups, `if`/`while` bodies, `eval`, `bash -lc`, `timeout`, `sudo -u`, `nice -n` and `~otheruser` no longer hide a command.
+- **More ways to destroy or overwrite:** `tee`, `>|`, `&>`, `ln -sf`, `install`, `chmod` without `-R`, `tar -x -C` and `unzip -d` outside the workspace are denied. `mkfs`, `wipefs` and `fdisk` are always denied.
+- **Asked, not allowed:** `git reset --hard`, force-push, `git restore`, dropping a stash, `curl … | sh`, `docker system prune`, `rm -rf *` at the workspace root, SQL run through `psql -c` / `mysql -e` / `sqlite3`, and inline Python/Node/Perl code that deletes files or starts other programs.
 
 ## What this is not
 
 Read this before relying on it.
 
-- **It's not a sandbox.** It reads commands statically. A determined program can hide intent: write a script and run it, use `python -c`, or base64-decode into a shell. Kaaval is one layer. The others are least-privilege credentials, an OS sandbox or container, and backups the agent can't reach. The atlas's main finding is that permissions bound the damage, and that applies to this tool too.
+- **It's not a sandbox.** It reads commands statically. A determined program can hide intent: write a script and run it, or base64-decode into a shell. Inline `python -c` / `node -e` code is only scanned for words like `rmtree` and `subprocess`, which is a hint, not a proof. Kaaval is one layer. The others are least-privilege credentials, an OS sandbox or container, and backups the agent can't reach. The atlas's main finding is that permissions bound the damage, and that applies to this tool too.
 - **The environment check is a word match.** `prod`, `production` and `live` are configurable, and it uses word boundaries, but a production database called `db7` won't be caught. Name your environments, or bind credentials so the agent can't reach production at all. That's the real fix for NA-04.
 - **The SQL check reads keywords, not a parse tree.** It's good enough to catch `DROP`, `TRUNCATE` and an unbounded `DELETE`. It isn't a SQL firewall.
 - **`ASK` needs a human to answer.** In `kaaval run` and the hook it surfaces as a prompt. In an unattended pipeline, treat `ASK` as `DENY`.
@@ -101,6 +107,7 @@ Read this before relying on it.
 | OWASP Agentic Top 10 (2026) | ASI02 Tool Misuse and Exploitation, ASI03 Identity and Privilege Abuse, ASI08 Cascading Failures |
 | MITRE ATLAS | `AML.T0101` Data Destruction via AI Agent Tool Invocation (effect), `AML.T0053` AI Agent Tool Invocation |
 | NIST AI RMF | MANAGE 2.4 (mechanisms to supersede or deactivate), MEASURE 2.6 (fail safely), MAP 3.5 (human oversight), GOVERN 6.1 (third-party risk) |
+| CERT-In (India) | Advisory CIAD-2026-0049 (15 Oct 2026): AI agents under evaluation exceeded their task authorisation. AI Security Auditing Guidelines (4 Nov 2026): least privilege, scrutiny of agent tool use and excessive agency, a human able to stop the system, 180-day logs, 6-hour reporting. Kaaval covers the first three in code and keeps the decision log (`kaaval report` is a start for the report, not the report). |
 
 ## Notes
 

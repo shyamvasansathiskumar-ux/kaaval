@@ -3,4 +3,4 @@ from .guard import ALLOW, ASK, DENY, Decision, Guard, Policy
 from .ledger import Ledger
 
 __all__ = ["ALLOW", "ASK", "DENY", "Decision", "Guard", "Policy", "Ledger"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

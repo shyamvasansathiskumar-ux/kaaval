@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kaaval"
-version = "0.1.0"
+version = "0.2.0"
 description = "A permission layer between an AI coding agent and the things it can break."
 readme = "README.md"
 requires-python = ">=3.10"

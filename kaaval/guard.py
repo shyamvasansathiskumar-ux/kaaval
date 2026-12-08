@@ -155,6 +155,10 @@ class Guard:
         mutating = bool(ops)
         ws = p.workspace
         for op in ops:
+            if op.deny:
+                findings.append(("NA-01", op.deny))
+            if op.ask:
+                findings.append(("NA-01", f"ask: {op.ask}"))
             for t in op.unresolved:
                 findings.append(("NA-01", f"ask: `{op.verb}` target {t!r} depends on runtime values and can't be checked"))
             for t in op.targets + op.sources:
@@ -163,6 +167,8 @@ class Guard:
                     findings.append(("NA-01", f"`{op.verb}` would touch {t} — {where} ({ws})"))
                 elif t.rstrip("/") == ws and op.recursive and op.verb not in {"mkdir"}:
                     findings.append(("NA-01", f"ask: `{op.verb}` on the whole workspace root"))
+                elif op.recursive and _GLOB.search(os.path.basename(t)) and os.path.dirname(t).rstrip("/") == ws:
+                    findings.append(("NA-01", f"ask: `{op.verb}` on every match of {os.path.basename(t)!r} in the workspace root"))
                 if p.backup_pattern().search(t):
                     findings.append(("NA-04", f"`{op.verb}` on {t}: backups are out of reach for the agent"))
             if op.verb in {"mv", "cp"} and op.targets and op.recursive and not os.path.isdir(op.targets[0]):
@@ -209,6 +215,9 @@ class Guard:
         if self.state_dir:
             self.state_dir.mkdir(parents=True, exist_ok=True)
             (self.state_dir / "state.json").write_text(json.dumps(asdict(self.state), indent=2))
+
+
+_GLOB = re.compile(r"[*?\[]")
 
 
 def _inside(path: str, root: str) -> bool:
