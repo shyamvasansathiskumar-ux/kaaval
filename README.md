@@ -1,5 +1,7 @@
 # kaaval
 
+[![tests](https://github.com/shyamvasansathiskumar-ux/kaaval/actions/workflows/tests.yml/badge.svg)](https://github.com/shyamvasansathiskumar-ux/kaaval/actions/workflows/tests.yml)
+
 *Kaaval* (காவல்) is Tamil for "guard". It is a permission layer that sits between an AI coding agent and the shell, the database and its other tools, and decides **allow**, **ask** or **deny** before anything runs.
 
 **Try it live:** [shyamvasansathiskumar-ux.github.io/kaaval](https://shyamvasansathiskumar-ux.github.io/kaaval/). The page runs this exact package in your browser through Pyodide, and replays all six incidents. The site's source is in [`docs/`](docs/).
